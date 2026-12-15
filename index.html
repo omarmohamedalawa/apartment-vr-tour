@@ -561,25 +561,25 @@ body { overflow: hidden; }
   // yaw values are image yaws: the horizontal position of the doorway inside the panorama.
   var HOTSPOTS = {
     entrance: [
-      { to: 'hallway', label: 'Enter the flat', yaw: -90, pitch: -5 }
+      { to: 'hallway', label: 'Enter the flat', yaw: -84, pitch: 0 }
     ],
     hallway: [
-      { to: 'living',   label: 'Living room', yaw: 119,  pitch: -5 },
-      { to: 'entrance', label: 'Front door',  yaw: -136, pitch: -5 },
-      { to: 'dining',   label: 'Dining room', yaw: -49,  pitch: -6 },
-      { to: 'kitchen',  label: 'Kitchen',     yaw: 41,   pitch: -5 }
+      { to: 'living',   label: 'Living room', yaw: 120,  pitch: 0 },
+      { to: 'entrance', label: 'Front door',  yaw: -136, pitch: 0 },
+      { to: 'dining',   label: 'Dining room', yaw: -58,  pitch: 0 },
+      { to: 'kitchen',  label: 'Kitchen',     yaw: 35,   pitch: 0 }
     ],
     living: [
-      { to: 'hallway', label: 'Hallway',     yaw: 38,   pitch: -5 },
-      { to: 'dining',  label: 'Dining room', yaw: -100, pitch: -6 }
+      { to: 'hallway', label: 'Hallway',     yaw: 38,  pitch: 0 },
+      { to: 'dining',  label: 'Dining room', yaw: -94, pitch: 0 }
     ],
     kitchen: [
-      { to: 'dining',  label: 'Dining room', yaw: 21,  pitch: -6 },
-      { to: 'hallway', label: 'Hallway',     yaw: -31, pitch: -5 }
+      { to: 'dining',  label: 'Dining room', yaw: -15, pitch: 0 },
+      { to: 'hallway', label: 'Hallway',     yaw: 22,  pitch: 0 }
     ],
     dining: [
-      { to: 'kitchen', label: 'Kitchen',     yaw: -150, pitch: -6 },
-      { to: 'living',  label: 'Living room', yaw: -11,  pitch: -5 }
+      { to: 'kitchen', label: 'Kitchen',     yaw: -154, pitch: 0 },
+      { to: 'living',  label: 'Living room', yaw: -13,  pitch: 0 }
     ]
   };
 
@@ -656,7 +656,7 @@ body { overflow: hidden; }
       var ar = LABEL_RATIO[slug] || 0.2;
       var label = document.createElement('a-image');
       label.setAttribute('src', LABELS[slug]);
-      label.setAttribute('position', '0 -0.62 0');
+      label.setAttribute('position', '0 -0.45 0');
       label.setAttribute('width', 2.9);
       label.setAttribute('height', 2.9 * ar);
       label.setAttribute('material', 'transparent: true; alphaTest: 0.02; depthTest: false; shader: flat; color: #ffffff');
