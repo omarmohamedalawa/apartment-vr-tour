@@ -536,7 +536,7 @@ body { overflow: hidden; }
     hallway:  { name: 'Hallway',     img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/fa/ESO_Guesthouse_%28gh-hallway-pano%29.jpg/3840px-ESO_Guesthouse_%28gh-hallway-pano%29.jpg',  view: -92 },
     living:   { name: 'Living room', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/ESO_Guesthouse_%28gh-direct-suite-pan%29.jpg/3840px-ESO_Guesthouse_%28gh-direct-suite-pan%29.jpg',   view: -90 },
     dining:   { name: 'Dining room', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/ESO_Guesthouse_%28gh-dining-room-pano%29.jpg/3840px-ESO_Guesthouse_%28gh-dining-room-pano%29.jpg',   view: -40 },
-    kitchen:  { name: 'Kitchen',     img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/ESO_Guesthouse_%28gh-kitchen-pano%29.jpg/3840px-ESO_Guesthouse_%28gh-kitchen-pano%29.jpg',  view: 0 }
+    kitchen:  { name: 'Kitchen',     img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/ESO_Guesthouse_%28gh-kitchen-pano%29.jpg/3840px-ESO_Guesthouse_%28gh-kitchen-pano%29.jpg',  view: 20 }
   };
 
   var ORDER = ['entrance', 'hallway', 'living', 'dining', 'kitchen'];
@@ -564,7 +564,6 @@ body { overflow: hidden; }
       { to: 'hallway', label: 'Enter the flat', yaw: -89, pitch: 0 }
     ],
     hallway: [
-      { to: 'living',   label: 'Living room', yaw: 126,  pitch: 0 },
       { to: 'entrance', label: 'Front door',  yaw: -136, pitch: 0 },
       { to: 'dining',   label: 'Dining room', yaw: -51,  pitch: 0 },
       { to: 'kitchen',  label: 'Kitchen',     yaw: 40,   pitch: 0 }
@@ -621,9 +620,49 @@ body { overflow: hidden; }
     };
   }
 
+  var camEl = document.getElementById('cam');
+  var activeView = {};   // the view actually used for each room's current entry
+
+  // vertical fov stays 72 in landscape; portrait needs a wider lens, or the
+  // horizontal field falls to ~37 degrees and no doorway marker fits on entry
+  function fitFov() {
+    if (!camEl || (scene.is && scene.is('vr-mode'))) return;
+    var a = window.innerWidth / Math.max(1, window.innerHeight);
+    var fov = a < 1 ? 88 : 72;
+    camEl.setAttribute('fov', fov);
+    if (scene.camera) {
+      scene.camera.fov = fov;
+      scene.camera.updateProjectionMatrix();
+    }
+  }
+
+  function hfovDeg() {
+    var cam = scene.camera;
+    if (!cam) return 104;
+    var v = (cam.fov || 72) * Math.PI / 180;
+    var a = cam.aspect || (window.innerWidth / Math.max(1, window.innerHeight));
+    return 2 * Math.atan(Math.tan(v / 2) * a) * 180 / Math.PI;
+  }
+
+  // the curated view, unless it leaves every marker outside the frame - then turn
+  // to the nearest doorway so the room always shows at least one marker on entry
+  function entryView(id) {
+    var base = ROOMS[id].view || 0;
+    var list = HOTSPOTS[id] || [];
+    if (!list.length) return base;
+    var room = Math.max(0, hfovDeg() / 2 - 10);  // 10deg margin so the label fits whole
+    var fits = list.some(function (h) { return Math.abs(h.yaw - base) <= room; });
+    if (fits) return base;
+    var best = list[0];
+    list.forEach(function (h) {
+      if (Math.abs(h.yaw - base) < Math.abs(best.yaw - base)) best = h;
+    });
+    return best.yaw;
+  }
+
   function buildHotspots(roomId) {
     while (layer.firstChild) layer.removeChild(layer.firstChild);
-    var view = ROOMS[roomId].view || 0;
+    var view = (roomId in activeView) ? activeView[roomId] : (ROOMS[roomId].view || 0);
     (HOTSPOTS[roomId] || []).forEach(function (h) {
       var p = spherical(h.yaw - view, h.pitch, 8);
       var el = document.createElement('a-entity');
@@ -729,7 +768,10 @@ body { overflow: hidden; }
         preloadRest();
       };
 
-      sky.setAttribute('rotation', '0 ' + (ROOMS[id].view || 0) + ' 0');
+      fitFov();
+      var view = entryView(id);
+      activeView[id] = view;
+      sky.setAttribute('rotation', '0 ' + view + ' 0');
       sky.addEventListener('materialtextureloaded', done);
       sky.setAttribute('src', ROOMS[id].img);
       // fallback if the texture event never arrives
@@ -858,6 +900,10 @@ body { overflow: hidden; }
   /* boot */
   fillCredits();
   detectVR();
+  fitFov();
+  if (!scene.hasLoaded) scene.addEventListener('loaded', fitFov);
+  window.addEventListener('resize', fitFov);
+  window.addEventListener('orientationchange', function () { setTimeout(fitFov, 250); });
 
   var start = (location.hash || '').replace('#', '');
   if (!ROOMS[start]) start = 'entrance';
